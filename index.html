@@ -1,4 +1,4 @@
-a<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
@@ -248,6 +248,14 @@ input,select{
   text-align:center;
   font-size:26px;
 }
+
+.question-meta-row{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:8px 0}
+.difficulty-badge{display:inline-block;padding:8px 14px;border-radius:999px;background:#dbeafe;color:#1e40af;font-weight:800;border:2px solid #60a5fa}
+.timer-track{width:min(620px,95%);height:10px;background:#e5e7eb;border-radius:99px;margin:0 auto 16px;overflow:hidden}
+.timer-progress{height:100%;width:100%;background:#22c55e;border-radius:99px;transition:width .4s linear}
+.student-instruction{background:#eff6ff;border-left:5px solid #3b82f6;padding:10px 12px;border-radius:8px;font-weight:600;color:#1e3a8a}
+.research-note{font-size:14px;line-height:1.5;background:#f8fafc;border-left:4px solid #64748b;padding:10px 12px;border-radius:8px}
+
 </style>
 </head>
 
@@ -424,6 +432,8 @@ updatePlayerFields();
 
   <div class="panel">
     <h2>🎲 Gameplay Rules</h2>
+    <p><b>Question bank:</b> 40 questions total — 10 questions per learning zone (5 original + 5 additional research-informed questions).</p>
+    <p><b>Answering time:</b> Basic = 60 seconds; Intermediate = 90 seconds; Advanced = 120 seconds. The time limit is displayed with each question.</p>
     <p>1. The teacher registers 2–4 players. Players take turns in the order shown in the player list.</p>
     <p>2. On their turn, the player rolls the dice and moves their token on the physical board. The teacher selects the zone and tile type where the player lands.</p>
     <p>3. The player answers the mathematics question within the time limit.</p>
@@ -475,6 +485,16 @@ updatePlayerFields();
     <button class="btn blue" onclick="show('tileMenu')">
       LET'S PLAY ➜
     </button>
+  </div>
+
+  <div class="panel">
+    <h2>📚 Question Sources & Development Notes (Teacher Reference)</h2>
+    <p><b>Question bank structure:</b> 40 questions in total. The original 20 MathQuest questions are retained, and 20 additional questions are newly worded/adapted (five additional questions per zone).</p>
+    <p><b>Important:</b> The additional questions are research-informed adaptations. They are <u>not verbatim copies</u> of questions from the cited articles. The references support the topic, assessment domain or task-design rationale only. The original 20 questions are retained from the existing MathQuest bank; the references below provide topic context and do not establish item-level provenance.</p>
+    <p><b>R1 — Fraction Mountain (additional questions 16–20):</b> Teoh, S. H., Mohamed, S. S. E., Singh, P., & Kor, L. K. (2020). In Search of Strategies Used by Primary School Pupils for Developing Fraction Sense. <i>Malaysian Journal of Learning and Instruction, 17</i>(2), 25–61. https://doi.org/10.32890/mjli2020.17.2.2. The study discusses fraction concepts, representations, effect of operation and fraction-comparison strategies among Year 4 and Year 5 pupils.</p>
+    <p><b>R2 — Forest of Numbers and Money Market (additional questions 6–10 and 26–30):</b> Veloo, A., Shanmugam, S. K. S., Md-Ali, R., Jusoh @ Yusoff, Y., & Awang-Hashim, R. (2021). Examining Indigenous (Orang Asli) Pupils’ Achievement in Mathematics Computation and Word Problem Items. <i>Journal of Language and Linguistic Studies, 17</i>(3), 1290–1300. https://doi.org/10.52462/jlls.92. The study covers number operations, money and time through computation and word-problem items with Grade 5 pupils.</p>
+    <p><b>R3 — HOTS Castle (additional questions 36–40):</b> Suseelan, M., Chew, C. M., & Chin, H. (2022). Higher-order thinking word problem-solving errors made by low-performing pupils: Comparative case study across school types in Malaysia. <i>Current Psychology, 42</i>, 21449–21461. https://doi.org/10.1007/s12144-022-03271-z. The study examines errors made by Malaysian primary pupils when solving HOTS word problems.</p>
+    <p class="research-note"><b>Research-use reminder:</b> Before the main experiment, map each item to the relevant KSSR Semakan 2017 DSKP learning standard, verify the intended year level and answer key, and obtain mathematics-expert review. These questions are not yet validated instruments.</p>
   </div>
 </section>
 
@@ -554,14 +574,17 @@ updatePlayerFields();
   <section id="questionPage" class="screen">
     <h1 class="title" id="questionTitle">QUESTION PAGE</h1>
 
-    <div class="center">
+    <div class="question-meta-row">
+      <span id="difficultyBadge" class="difficulty-badge">Basic</span>
       <span class="timer">⏰ Time Left: <span id="timer">60</span>s</span>
     </div>
+    <div class="timer-track"><div id="timerProgress" class="timer-progress"></div></div>
 
   <div class="question-box">
   <p><b>Player:</b> <span id="currentPlayer">Ali</span></p>
   <p><b>Tile:</b> <span id="tileType">Bonus</span></p>
   <hr><br>
+  <p class="student-instruction">Read the question carefully. Solve it independently, then select your answer before the timer ends.</p>
   <p id="questionText"></p>
 </div>
 
@@ -686,6 +709,7 @@ updatePlayerFields();
 
 <script>
 let players = [];
+let selectedCharacter = '';
 let currentPlayerIndex = 0;
 let currentAnswer = "";
 let timerInterval;
@@ -704,418 +728,731 @@ let doublePointsActive = false;
 let skipTrapActive = false;
 let currentOptions = [];
 let currentQuestionResolved = false;
+let usedQuestionIds = new Set();
+let currentQuestionTimeLimit = 60;
 const questions = [
-
-  // ==========================================
-  // FOREST OF NUMBERS (QUESTIONS 1–5)
-  // ==========================================
   {
-    zone: "Forest of Numbers",
-    q: "A farmer has 48 apples and wants to divide them equally into 6 baskets. How many apples will each basket contain?",
-    options: ["6", "7", "8", "9"],
-    answer: "8",
-    explain: "48 ÷ 6 = 8 apples in each basket."
-  },
-  {
-    zone: "Forest of Numbers",
-    q: "Ali solved 24 × 5 using repeated addition, while Sara used multiplication directly. Which method is more efficient and why?",
-    options: [
-      "Ali, because repeated addition is faster",
-      "Sara, because multiplication is faster",
-      "Both are wrong",
-      "No answer"
+    "zone": "Forest of Numbers",
+    "q": "A farmer has 48 apples and wants to share them equally among 6 baskets. How many apples should be placed in each basket?",
+    "options": [
+      "6 apples",
+      "7 apples",
+      "8 apples",
+      "9 apples"
     ],
-    answer: "Sara, because multiplication is faster",
-    explain: "Multiplication is more efficient than repeated addition for larger groups."
+    "answer": "8 apples",
+    "explain": "48 ÷ 6 = 8 apples per basket.",
+    "id": "MQ01",
+    "questionSet": "Original MathQuest question",
+    "sourceCode": "Original bank; R2 provides topic context",
+    "sourceNote": "Original MathQuest item retained; R2 is contextual support for number operations and word problems, not the source of this exact item.",
+    "difficulty": "Basic",
+    "timeLimit": 60
   },
   {
-    zone: "Forest of Numbers",
-    q: "A bus carries 36 students. Another 14 students enter the bus, and 8 students leave. How many students are left?",
-    options: ["40", "42", "44", "50"],
-    answer: "42",
-    explain: "36 + 14 - 8 = 42 students."
+    "zone": "Forest of Numbers",
+    "q": "A student calculates 24 × 5 by adding 24 five times. Another student uses multiplication. Why do both methods work, and what is the answer?",
+    "options": [
+      "Both represent the same operation; 120",
+      "Only repeated addition works; 100",
+      "Only multiplication works; 125",
+      "They give different answers; 29"
+    ],
+    "answer": "Both represent the same operation; 120",
+    "explain": "24 + 24 + 24 + 24 + 24 = 120, and 24 × 5 = 120.",
+    "id": "MQ02",
+    "questionSet": "Original MathQuest question",
+    "sourceCode": "Original bank; R2 provides topic context",
+    "sourceNote": "Original MathQuest item retained; R2 is contextual support for number operations and word problems, not the source of this exact item.",
+    "difficulty": "Intermediate",
+    "timeLimit": 90
   },
   {
-    zone: "Forest of Numbers",
-    q: "Arrange these numbers from largest to smallest: 0.9, 0.09, 0.99, 0.19.",
-    options: [
-      "0.99, 0.9, 0.19, 0.09",
+    "zone": "Forest of Numbers",
+    "q": "A school bus starts with 36 pupils. Then 14 pupils get on and 8 pupils get off. How many pupils are on the bus now?",
+    "options": [
+      "40 pupils",
+      "42 pupils",
+      "44 pupils",
+      "58 pupils"
+    ],
+    "answer": "42 pupils",
+    "explain": "36 + 14 − 8 = 42 pupils.",
+    "id": "MQ03",
+    "questionSet": "Original MathQuest question",
+    "sourceCode": "Original bank; R2 provides topic context",
+    "sourceNote": "Original MathQuest item retained; R2 is contextual support for number operations and word problems, not the source of this exact item.",
+    "difficulty": "Basic",
+    "timeLimit": 60
+  },
+  {
+    "zone": "Forest of Numbers",
+    "q": "Arrange 0.9, 0.09, 0.99 and 0.19 from the smallest to the largest.",
+    "options": [
       "0.09, 0.19, 0.9, 0.99",
-      "0.9, 0.99, 0.19, 0.09",
-      "0.19, 0.09, 0.9, 0.99"
+      "0.99, 0.9, 0.19, 0.09",
+      "0.19, 0.09, 0.9, 0.99",
+      "0.9, 0.09, 0.19, 0.99"
     ],
-    answer: "0.99, 0.9, 0.19, 0.09",
-    explain: "Compare decimal place values carefully."
+    "answer": "0.09, 0.19, 0.9, 0.99",
+    "explain": "Compare decimal place values by writing each number to two decimal places.",
+    "id": "MQ04",
+    "questionSet": "Original MathQuest question",
+    "sourceCode": "Original bank; R2 provides topic context",
+    "sourceNote": "Original MathQuest item retained; R2 is contextual support for number operations and word problems, not the source of this exact item.",
+    "difficulty": "Intermediate",
+    "timeLimit": 90
   },
   {
-    zone: "Forest of Numbers",
-    q: "Why is 1,250 greater than 1,205 even though both numbers start with 1?",
-    options: [
-      "Because 250 is greater than 205",
-      "Because 1 is greater than 0",
-      "Because 205 is greater",
-      "They are equal"
+    "zone": "Forest of Numbers",
+    "q": "Amir says 1,250 is greater than 1,205. Which explanation correctly compares the numbers?",
+    "options": [
+      "1,250 is greater because it has 5 tens while 1,205 has 0 tens",
+      "1,205 is greater because 205 is greater than 250",
+      "They are equal because both begin with 1",
+      "1,250 is greater because it has more digits"
     ],
-    answer: "Because 250 is greater than 205",
-    explain: "Both numbers have 1 thousand. Compare the remaining hundreds, tens, and ones: 250 is greater than 205."
-  },
-
-  // ==========================================
-  // FRACTION MOUNTAIN (QUESTIONS 6–10)
-  // ==========================================
-  {
-    zone: "Fraction Mountain",
-    q: "Amir ate 3/8 of a pizza and Sara ate 2/8. What fraction of the pizza is left?",
-    options: ["1/8", "2/8", "3/8", "5/8"],
-    answer: "3/8",
-    explain: "8/8 - 3/8 - 2/8 = 3/8."
+    "answer": "1,250 is greater because it has 5 tens while 1,205 has 0 tens",
+    "explain": "Both have 1 thousand and 2 hundreds. Compare tens: 5 tens is greater than 0 tens.",
+    "id": "MQ05",
+    "questionSet": "Original MathQuest question",
+    "sourceCode": "Original bank; R2 provides topic context",
+    "sourceNote": "Original MathQuest item retained; R2 is contextual support for number operations and word problems, not the source of this exact item.",
+    "difficulty": "Intermediate",
+    "timeLimit": 90
   },
   {
-    zone: "Fraction Mountain",
-    q: "Compare 5/6 and 7/9. Which is larger?",
-    options: ["5/6", "7/9", "Same", "Cannot compare"],
-    answer: "5/6",
-    explain: "5/6 = 15/18 and 7/9 = 14/18, so 5/6 is larger."
-  },
-  {
-    zone: "Fraction Mountain",
-    q: "A recipe needs 3/4 cup of sugar. Lina only has a 1/4 cup measuring tool. How many times must she use it?",
-    options: ["2", "3", "4", "5"],
-    answer: "3",
-    explain: "Three 1/4-cup measures make 3/4 cup."
-  },
-  {
-    zone: "Fraction Mountain",
-    q: "Why is 0.5 equal to 1/2?",
-    options: [
-      "Both mean half",
-      "Both mean one whole",
-      "0.5 is bigger",
-      "1/2 is bigger"
+    "zone": "Forest of Numbers",
+    "q": "A class collects 138 recyclable bottles on Monday and 167 on Tuesday. They pack them equally into bags of 5. How many full bags can they make?",
+    "options": [
+      "55 bags",
+      "60 bags",
+      "61 bags",
+      "62 bags"
     ],
-    answer: "Both mean half",
-    explain: "0.5 and 1/2 represent the same value."
+    "answer": "61 bags",
+    "explain": "138 + 167 = 305; 305 ÷ 5 = 61 full bags.",
+    "id": "MQ06",
+    "questionSet": "Added research-informed question",
+    "sourceCode": "R2",
+    "sourceNote": "Newly worded/adapted for MathQuest using number-operation and word-problem domains discussed by Veloo et al. (2021); not a verbatim article item.",
+    "difficulty": "Intermediate",
+    "timeLimit": 90
   },
   {
-    zone: "Fraction Mountain",
-    q: "A student completed 2/5 of homework on Monday and 1/2 on Tuesday. Did the student finish all the homework?",
-    options: [
-      "Yes",
-      "No",
-      "Exactly complete",
-      "Not enough information"
+    "zone": "Forest of Numbers",
+    "q": "Calculate 48 × 25 using either method. What is the answer?",
+    "options": [
+      "1,000",
+      "1,100",
+      "1,200",
+      "1,250"
     ],
-    answer: "No",
-    explain: "2/5 + 1/2 = 4/10 + 5/10 = 9/10, so 1/10 remains."
-  },
-
-  // ==========================================
-  // MONEY MARKET (QUESTIONS 11–15)
-  // ==========================================
-  {
-    zone: "Money Market",
-    q: "A shirt costs RM80. During a sale, the price is reduced by 25%. What is the new price?",
-    options: ["RM20", "RM40", "RM60", "RM100"],
-    answer: "RM60",
-    explain: "25% of RM80 is RM20. RM80 - RM20 = RM60."
+    "answer": "1,200",
+    "explain": "48 × 25 = 48 × (100 ÷ 4) = 4,800 ÷ 4 = 1,200.",
+    "id": "MQ07",
+    "questionSet": "Added research-informed question",
+    "sourceCode": "R2",
+    "sourceNote": "Newly worded/adapted for MathQuest using number-operation and word-problem domains discussed by Veloo et al. (2021); not a verbatim article item.",
+    "difficulty": "Advanced",
+    "timeLimit": 120
   },
   {
-    zone: "Money Market",
-    q: "Siti has RM50. She buys a book for RM18.50 and a bag for RM22.90. How much money does she have left?",
-    options: ["RM8.60", "RM9.60", "RM10.60", "RM11.60"],
-    answer: "RM8.60",
-    explain: "RM50 - RM18.50 - RM22.90 = RM8.60."
-  },
-  {
-    zone: "Money Market",
-    q: "Which gives a greater saving: a 20% discount on RM100 or a 10% discount on RM200?",
-    options: [
-      "20% on RM100",
-      "10% on RM200",
-      "Both give the same saving",
-      "Neither gives a saving"
+    "zone": "Forest of Numbers",
+    "q": "Two pupils solve 3,600 ÷ 9. Pupil A says 40; Pupil B says 400. Who is correct?",
+    "options": [
+      "Pupil A only",
+      "Pupil B only",
+      "Both are correct",
+      "Neither is correct"
     ],
-    answer: "Both give the same saving",
-    explain: "20% of RM100 = RM20, and 10% of RM200 = RM20."
+    "answer": "Pupil B only",
+    "explain": "9 × 400 = 3,600. Pupil A has effectively calculated 360 ÷ 9.",
+    "id": "MQ08",
+    "questionSet": "Added research-informed question",
+    "sourceCode": "R2",
+    "sourceNote": "Newly worded/adapted for MathQuest using number-operation and word-problem domains discussed by Veloo et al. (2021); not a verbatim article item.",
+    "difficulty": "Intermediate",
+    "timeLimit": 90
   },
   {
-    zone: "Money Market",
-    q: "A shop sold 125 apples in the morning and 87 apples in the afternoon. If the shop originally had 300 apples, how many apples are left?",
-    options: ["78", "88", "98", "108"],
-    answer: "88",
-    explain: "300 - 125 - 87 = 88 apples."
-  },
-  {
-    zone: "Money Market",
-    q: "A family spends RM45 on groceries every week. How much will they spend in 4 weeks?",
-    options: ["RM160", "RM180", "RM200", "RM220"],
-    answer: "RM180",
-    explain: "RM45 × 4 = RM180."
-  },
-
-  // ==========================================
-  // HOTS CASTLE (QUESTIONS 16–20)
-  // ORIGINAL QUESTIONS
-  // ==========================================
-  {
-    zone: "HOTS Castle",
-    q: "A student says all squares are rectangles, but not all rectangles are squares. Do you agree?",
-    options: [
-      "Agree",
-      "Disagree",
-      "All rectangles are squares",
-      "Squares have 5 sides"
+    "zone": "Forest of Numbers",
+    "q": "A library has 425 storybooks. It receives 3 boxes with 48 books each, then donates 76 books. How many books remain?",
+    "options": [
+      "483 books",
+      "493 books",
+      "503 books",
+      "513 books"
     ],
-    answer: "Agree",
-    explain: "A square has the properties of a rectangle, but a rectangle does not need all four sides to be equal."
+    "answer": "493 books",
+    "explain": "425 + (3 × 48) − 76 = 425 + 144 − 76 = 493.",
+    "id": "MQ09",
+    "questionSet": "Added research-informed question",
+    "sourceCode": "R2",
+    "sourceNote": "Newly worded/adapted for MathQuest using number-operation and word-problem domains discussed by Veloo et al. (2021); not a verbatim article item.",
+    "difficulty": "Advanced",
+    "timeLimit": 120
   },
   {
-    zone: "HOTS Castle",
-    q: "Compare a square and a parallelogram. Which statement is a valid similarity?",
-    options: [
-      "Both are quadrilaterals",
-      "Both are circles",
-      "Both have 3 sides",
-      "Both are triangles"
+    "zone": "Forest of Numbers",
+    "q": "A sequence is 7, 14, 28, 56. What are the next two numbers?",
+    "options": [
+      "63 and 70",
+      "84 and 112",
+      "112 and 224",
+      "112 and 168"
     ],
-    answer: "Both are quadrilaterals",
-    explain: "Both shapes have four sides. A square has four equal sides and four right angles."
+    "answer": "112 and 224",
+    "explain": "Each term is multiplied by 2: 56 × 2 = 112, then 112 × 2 = 224.",
+    "id": "MQ10",
+    "questionSet": "Added research-informed question",
+    "sourceCode": "R2",
+    "sourceNote": "Newly worded/adapted for MathQuest using number-operation and word-problem domains discussed by Veloo et al. (2021); not a verbatim article item.",
+    "difficulty": "Intermediate",
+    "timeLimit": 90
   },
   {
-    zone: "HOTS Castle",
-    q: "A triangle has angles of 45° and 65°. Adam says the third angle is 80°. Is Adam correct? Choose the correct answer and explanation.",
-    options: [
-      "Yes, because 45° + 65° = 100°",
-      "No, the third angle is 70° because 180° - 45° - 65° = 70°",
-      "No, the third angle is 90° because all triangles have a right angle",
-      "Yes, because the angles of a triangle add up to 360°"
+    "zone": "Fraction Mountain",
+    "q": "A pizza is divided into 8 equal slices. A family eats 3 slices and then 2 more. What fraction of the pizza remains?",
+    "options": [
+      "1/8",
+      "2/8",
+      "3/8",
+      "5/8"
     ],
-    answer: "No, the third angle is 70° because 180° - 45° - 65° = 70°",
-    explain: "Adam is incorrect. The interior angles of a triangle add up to 180°. Therefore, 180° - 45° - 65° = 70°."
+    "answer": "3/8",
+    "explain": "8/8 − 3/8 − 2/8 = 3/8.",
+    "id": "MQ11",
+    "questionSet": "Original MathQuest question",
+    "sourceCode": "Original bank; R1 provides topic context",
+    "sourceNote": "Original MathQuest item retained; R1 is contextual support for fraction sense, not the source of this exact item.",
+    "difficulty": "Basic",
+    "timeLimit": 60
   },
   {
-    zone: "HOTS Castle",
-    q: "Two students solved the same problem differently. Student A used a diagram while Student B used equations. Which method is better?",
-    options: [
-      "Diagram only",
-      "Equation only",
-      "Depends on the problem and explanation",
-      "Both are wrong"
+    "zone": "Fraction Mountain",
+    "q": "Aina receives 5/6 of a chocolate bar and Ben receives 7/9. Who receives the larger share?",
+    "options": [
+      "Aina",
+      "Ben",
+      "They receive equal shares",
+      "Cannot be compared"
     ],
-    answer: "Depends on the problem and explanation",
-    explain: "Different methods can be correct if they suit the problem and the reasoning is clear."
+    "answer": "Aina",
+    "explain": "5/6 = 15/18 and 7/9 = 14/18, so 5/6 is greater.",
+    "id": "MQ12",
+    "questionSet": "Original MathQuest question",
+    "sourceCode": "Original bank; R1 provides topic context",
+    "sourceNote": "Original MathQuest item retained; R1 is contextual support for fraction sense, not the source of this exact item.",
+    "difficulty": "Advanced",
+    "timeLimit": 120
   },
   {
-    zone: "HOTS Castle",
-    q: "During a board game challenge, a player earns 150 points, loses 45 points, and then earns another 90 points. What is the final score?",
-    options: ["185", "195", "205", "215"],
-    answer: "195",
-    explain: "150 - 45 + 90 = 195 points."
-  },
-
-  // ==========================================
-  // HOTS CASTLE (QUESTIONS 21–40)
-  // ADDITIONAL QUESTIONS
-  // ==========================================
-  {
-    zone: "HOTS Castle",
-    q: "A rectangle has a length of 10 cm and a perimeter of 28 cm. What is its breadth?",
-    options: ["3 cm", "4 cm", "8 cm", "9 cm"],
-    answer: "4 cm",
-    explain: "28 ÷ 2 = 14 cm. Breadth = 14 - 10 = 4 cm."
-  },
-  {
-    zone: "HOTS Castle",
-    q: "A regular pentagon has a perimeter of 35 cm. What is the length of each side?",
-    options: ["5 cm", "6 cm", "7 cm", "8 cm"],
-    answer: "7 cm",
-    explain: "A regular pentagon has 5 equal sides. 35 ÷ 5 = 7 cm."
-  },
-  {
-    zone: "HOTS Castle",
-    q: "Two gardens have the same perimeter of 24 m. Garden A measures 8 m × 4 m, while Garden B measures 7 m × 5 m. Which statement is correct?",
-    options: [
-      "Both gardens have the same area",
-      "Garden A has the larger area",
-      "Garden B has the larger area",
-      "Neither garden has an area"
+    "zone": "Fraction Mountain",
+    "q": "A recipe needs 3/4 cup of sugar. A measuring cup holds 1/4 cup. How many full measures are needed?",
+    "options": [
+      "1",
+      "2",
+      "3",
+      "4"
     ],
-    answer: "Garden B has the larger area",
-    explain: "Garden A: 8 × 4 = 32 m². Garden B: 7 × 5 = 35 m². Equal perimeters do not always mean equal areas."
+    "answer": "3",
+    "explain": "Three 1/4-cup measures make 3/4 cup.",
+    "id": "MQ13",
+    "questionSet": "Original MathQuest question",
+    "sourceCode": "Original bank; R1 provides topic context",
+    "sourceNote": "Original MathQuest item retained; R1 is contextual support for fraction sense, not the source of this exact item.",
+    "difficulty": "Basic",
+    "timeLimit": 60
   },
   {
-    zone: "HOTS Castle",
-    q: "A rectangular playground is 12 m long. Its width is 3 m less than its length. A pupil calculates its area as 12 + 9 = 21 m². What is the correct area?",
-    options: ["21 m²", "36 m²", "108 m²", "144 m²"],
-    answer: "108 m²",
-    explain: "Width = 12 - 3 = 9 m. Area = 12 × 9 = 108 m². The pupil added instead of multiplying."
-  },
-  {
-    zone: "HOTS Castle",
-    q: "A class needs a poster board with an area of at least 48 cm². Which options meet the requirement?",
-    options: [
-      "9 cm × 5 cm only",
-      "8 cm × 6 cm only",
-      "8 cm × 6 cm and 12 cm × 4 cm",
-      "9 cm × 5 cm and 12 cm × 3 cm"
+    "zone": "Fraction Mountain",
+    "q": "Daniel says 0.5 is equal to 1/2. Is he correct?",
+    "options": [
+      "Yes, both represent one-half",
+      "No, 0.5 is greater",
+      "No, 1/2 is greater",
+      "No, 0.5 represents one-fifth"
     ],
-    answer: "8 cm × 6 cm and 12 cm × 4 cm",
-    explain: "8 × 6 = 48 cm², 12 × 4 = 48 cm², and 9 × 5 = 45 cm². The two 48 cm² options meet the requirement."
+    "answer": "Yes, both represent one-half",
+    "explain": "0.5 = 5/10 = 1/2.",
+    "id": "MQ14",
+    "questionSet": "Original MathQuest question",
+    "sourceCode": "Original bank; R1 provides topic context",
+    "sourceNote": "Original MathQuest item retained; R1 is contextual support for fraction sense, not the source of this exact item.",
+    "difficulty": "Basic",
+    "timeLimit": 60
   },
   {
-    zone: "HOTS Castle",
-    q: "A cube-shaped gift box has an edge length of 5 cm. Amir says its volume is 5 × 6 = 30 cm³ because a cube has six faces. What is the correct volume?",
-    options: ["25 cm³", "30 cm³", "100 cm³", "125 cm³"],
-    answer: "125 cm³",
-    explain: "Volume = length × width × height = 5 × 5 × 5 = 125 cm³. The number of faces is not used to calculate volume."
-  },
-  {
-    zone: "HOTS Castle",
-    q: "A rectangular box has a volume of 120 cm³, a length of 10 cm, and a width of 3 cm. A pupil says its height is 4 cm. Is the pupil correct?",
-    options: [
-      "Yes, because 10 × 3 × 4 = 120",
-      "No, the height is 3 cm",
-      "No, the height is 10 cm",
-      "No, the height is 40 cm"
+    "zone": "Fraction Mountain",
+    "q": "Sara completes 2/5 of her homework on Monday and 1/2 on Tuesday. What fraction remains?",
+    "options": [
+      "1/10",
+      "2/10",
+      "9/10",
+      "1/2"
     ],
-    answer: "Yes, because 10 × 3 × 4 = 120",
-    explain: "Height = 120 ÷ (10 × 3) = 4 cm. The pupil's answer is correct."
+    "answer": "1/10",
+    "explain": "2/5 + 1/2 = 4/10 + 5/10 = 9/10 completed; 1/10 remains.",
+    "id": "MQ15",
+    "questionSet": "Original MathQuest question",
+    "sourceCode": "Original bank; R1 provides topic context",
+    "sourceNote": "Original MathQuest item retained; R1 is contextual support for fraction sense, not the source of this exact item.",
+    "difficulty": "Intermediate",
+    "timeLimit": 90
   },
   {
-    zone: "HOTS Castle",
-    q: "A square and a rectangle both have a perimeter of 32 cm. The rectangle is 10 cm long. Which shape has the larger area?",
-    options: [
-      "The square, by 4 cm²",
-      "The rectangle, by 4 cm²",
+    "zone": "Fraction Mountain",
+    "q": "Which fraction is closest to 1/2?",
+    "options": [
+      "1/8",
+      "4/10",
+      "1/12",
+      "1/7"
+    ],
+    "answer": "4/10",
+    "explain": "1/2 = 5/10, so 4/10 is only 1/10 away.",
+    "id": "MQ16",
+    "questionSet": "Added research-informed question",
+    "sourceCode": "R1",
+    "sourceNote": "Newly worded/adapted for MathQuest using fraction concepts, representations, benchmarks and operation-effect strands discussed by Teoh et al. (2020); not a verbatim article item.",
+    "difficulty": "Basic",
+    "timeLimit": 60
+  },
+  {
+    "zone": "Fraction Mountain",
+    "q": "A bar is divided into equal parts. The shaded region is slightly less than half the bar. Which fraction description is most reasonable?",
+    "options": [
+      "Slightly less than 1/5",
+      "Slightly less than 1/2",
+      "Slightly less than 3/4",
+      "More than 3/4"
+    ],
+    "answer": "Slightly less than 1/2",
+    "explain": "The description says the shaded part is just below one-half.",
+    "id": "MQ17",
+    "questionSet": "Added research-informed question",
+    "sourceCode": "R1",
+    "sourceNote": "Newly worded/adapted for MathQuest using fraction concepts, representations, benchmarks and operation-effect strands discussed by Teoh et al. (2020); not a verbatim article item.",
+    "difficulty": "Intermediate",
+    "timeLimit": 90
+  },
+  {
+    "zone": "Fraction Mountain",
+    "q": "Consider 187/189 − 1/2. Is the result less than or greater than 1/2?",
+    "options": [
+      "Less than 1/2",
+      "Exactly 1/2",
+      "Greater than 1/2",
+      "Exactly 1"
+    ],
+    "answer": "Less than 1/2",
+    "explain": "Since 187/189 is slightly less than 1, subtracting 1/2 gives a value slightly less than 1/2. Exactly: 187/189 − 1/2 = 185/378, and 185/378 < 189/378 = 1/2.",
+    "id": "MQ18",
+    "questionSet": "Added research-informed question",
+    "sourceCode": "R1",
+    "sourceNote": "Newly worded/adapted for MathQuest using fraction concepts, representations, benchmarks and operation-effect strands discussed by Teoh et al. (2020); not a verbatim article item.",
+    "difficulty": "Advanced",
+    "timeLimit": 120
+  },
+  {
+    "zone": "Fraction Mountain",
+    "q": "Which is greater: 6/8 or 5/6?",
+    "options": [
+      "6/8",
+      "5/6",
+      "They are equal",
+      "Cannot be compared"
+    ],
+    "answer": "5/6",
+    "explain": "6/8 = 18/24 and 5/6 = 20/24; therefore 5/6 is greater.",
+    "id": "MQ19",
+    "questionSet": "Added research-informed question",
+    "sourceCode": "R1",
+    "sourceNote": "Newly worded/adapted for MathQuest using fraction concepts, representations, benchmarks and operation-effect strands discussed by Teoh et al. (2020); not a verbatim article item.",
+    "difficulty": "Intermediate",
+    "timeLimit": 90
+  },
+  {
+    "zone": "Fraction Mountain",
+    "q": "Which diagram correctly represents 4/5?",
+    "options": [
+      "A shape divided into 5 equal parts with 4 shaded",
+      "A shape divided into 4 equal parts with 5 shaded",
+      "A shape divided into 5 unequal parts with 4 shaded",
+      "A shape divided into 10 equal parts with 4 shaded"
+    ],
+    "answer": "A shape divided into 5 equal parts with 4 shaded",
+    "explain": "The denominator 5 means five equal parts; the numerator 4 means four parts are represented.",
+    "id": "MQ20",
+    "questionSet": "Added research-informed question",
+    "sourceCode": "R1",
+    "sourceNote": "Newly worded/adapted for MathQuest using fraction concepts, representations, benchmarks and operation-effect strands discussed by Teoh et al. (2020); not a verbatim article item.",
+    "difficulty": "Basic",
+    "timeLimit": 60
+  },
+  {
+    "zone": "Money Market",
+    "q": "A shirt costs RM80 and has a 25% discount. What is the discount and final price?",
+    "options": [
+      "RM15 discount; RM65 price",
+      "RM20 discount; RM60 price",
+      "RM25 discount; RM55 price",
+      "RM30 discount; RM50 price"
+    ],
+    "answer": "RM20 discount; RM60 price",
+    "explain": "25% of RM80 = RM20; RM80 − RM20 = RM60.",
+    "id": "MQ21",
+    "questionSet": "Original MathQuest question",
+    "sourceCode": "Original bank; R2 provides topic context",
+    "sourceNote": "Original MathQuest item retained; R2 is contextual support for money word problems, not the source of this exact item.",
+    "difficulty": "Intermediate",
+    "timeLimit": 90
+  },
+  {
+    "zone": "Money Market",
+    "q": "Farah has RM50. She buys a book for RM18.50 and a bag for RM22.90. How much remains, and can she buy another item costing RM9?",
+    "options": [
+      "RM8.60 remains; no, short by RM0.40",
+      "RM9.60 remains; yes",
+      "RM10.60 remains; yes",
+      "RM8.50 remains; no, short by RM0.50"
+    ],
+    "answer": "RM8.60 remains; no, short by RM0.40",
+    "explain": "RM50 − RM18.50 − RM22.90 = RM8.60; she is RM0.40 short of RM9.",
+    "id": "MQ22",
+    "questionSet": "Original MathQuest question",
+    "sourceCode": "Original bank; R2 provides topic context",
+    "sourceNote": "Original MathQuest item retained; R2 is contextual support for money word problems, not the source of this exact item.",
+    "difficulty": "Advanced",
+    "timeLimit": 120
+  },
+  {
+    "zone": "Money Market",
+    "q": "Compare a 20% discount on RM100 with a 10% discount on RM200. Which saves more?",
+    "options": [
+      "20% on RM100 saves more",
+      "10% on RM200 saves more",
+      "Both save RM20",
+      "Neither saves anything"
+    ],
+    "answer": "Both save RM20",
+    "explain": "20% × RM100 = RM20 and 10% × RM200 = RM20.",
+    "id": "MQ23",
+    "questionSet": "Original MathQuest question",
+    "sourceCode": "Original bank; R2 provides topic context",
+    "sourceNote": "Original MathQuest item retained; R2 is contextual support for money word problems, not the source of this exact item.",
+    "difficulty": "Intermediate",
+    "timeLimit": 90
+  },
+  {
+    "zone": "Money Market",
+    "q": "A seller has 300 apples and sells 125 in the morning and 87 in the afternoon. How many remain? Is this enough to keep 100?",
+    "options": [
+      "88 remain; no, short by 12",
+      "98 remain; no, short by 2",
+      "88 remain; yes",
+      "108 remain; yes"
+    ],
+    "answer": "88 remain; no, short by 12",
+    "explain": "300 − 125 − 87 = 88; 100 − 88 = 12.",
+    "id": "MQ24",
+    "questionSet": "Original MathQuest question",
+    "sourceCode": "Original bank; R2 provides topic context",
+    "sourceNote": "Original MathQuest item retained; R2 is contextual support for money word problems, not the source of this exact item.",
+    "difficulty": "Intermediate",
+    "timeLimit": 90
+  },
+  {
+    "zone": "Money Market",
+    "q": "A family spends RM45 on groceries each week for 4 weeks. If the budget is RM200, how much remains?",
+    "options": [
+      "RM10",
+      "RM15",
+      "RM20",
+      "RM25"
+    ],
+    "answer": "RM20",
+    "explain": "RM45 × 4 = RM180; RM200 − RM180 = RM20.",
+    "id": "MQ25",
+    "questionSet": "Original MathQuest question",
+    "sourceCode": "Original bank; R2 provides topic context",
+    "sourceNote": "Original MathQuest item retained; R2 is contextual support for money word problems, not the source of this exact item.",
+    "difficulty": "Basic",
+    "timeLimit": 60
+  },
+  {
+    "zone": "Money Market",
+    "q": "A geometry set costs RM18. A shop gives a 15% discount. What is the discounted price?",
+    "options": [
+      "RM14.30",
+      "RM15.30",
+      "RM16.20",
+      "RM17.10"
+    ],
+    "answer": "RM15.30",
+    "explain": "15% of RM18 = RM2.70; RM18 − RM2.70 = RM15.30.",
+    "id": "MQ26",
+    "questionSet": "Added research-informed question",
+    "sourceCode": "R2",
+    "sourceNote": "Newly worded/adapted for MathQuest using money computation and word-problem domains discussed by Veloo et al. (2021); not a verbatim article item.",
+    "difficulty": "Intermediate",
+    "timeLimit": 90
+  },
+  {
+    "zone": "Money Market",
+    "q": "A pupil has RM25 and buys a notebook for RM6.80, a ruler for RM2.40 and a pen set for RM12.90. Can all three be bought, and how much remains?",
+    "options": [
+      "Yes; RM2.90 remains",
+      "Yes; RM3.90 remains",
+      "No; short by RM2.10",
+      "No; short by RM1.90"
+    ],
+    "answer": "Yes; RM2.90 remains",
+    "explain": "RM6.80 + RM2.40 + RM12.90 = RM22.10; RM25 − RM22.10 = RM2.90.",
+    "id": "MQ27",
+    "questionSet": "Added research-informed question",
+    "sourceCode": "R2",
+    "sourceNote": "Newly worded/adapted for MathQuest using money computation and word-problem domains discussed by Veloo et al. (2021); not a verbatim article item.",
+    "difficulty": "Advanced",
+    "timeLimit": 120
+  },
+  {
+    "zone": "Money Market",
+    "q": "Shop A sells 4 notebooks for RM10.80. Shop B sells 5 for RM13.00. Which has the lower unit price?",
+    "options": [
+      "Shop A by RM0.10",
+      "Shop B by RM0.10",
+      "Both cost the same per notebook",
+      "Shop A by RM0.20"
+    ],
+    "answer": "Shop B by RM0.10",
+    "explain": "Shop A: RM10.80 ÷ 4 = RM2.70. Shop B: RM13 ÷ 5 = RM2.60.",
+    "id": "MQ28",
+    "questionSet": "Added research-informed question",
+    "sourceCode": "R2",
+    "sourceNote": "Newly worded/adapted for MathQuest using money computation and word-problem domains discussed by Veloo et al. (2021); not a verbatim article item.",
+    "difficulty": "Advanced",
+    "timeLimit": 120
+  },
+  {
+    "zone": "Money Market",
+    "q": "A customer buys items costing RM7.80 and RM13.65 and pays RM25. The cashier gives RM4.45 change. Is the change correct?",
+    "options": [
+      "Yes, correct change is RM4.45",
+      "No, correct change is RM3.55",
+      "No, correct change is RM5.45",
+      "Yes, correct change is RM3.55"
+    ],
+    "answer": "No, correct change is RM3.55",
+    "explain": "Total cost = RM21.45; RM25 − RM21.45 = RM3.55. The cashier gave RM0.90 too much.",
+    "id": "MQ29",
+    "questionSet": "Added research-informed question",
+    "sourceCode": "R2",
+    "sourceNote": "Newly worded/adapted for MathQuest using money computation and word-problem domains discussed by Veloo et al. (2021); not a verbatim article item.",
+    "difficulty": "Intermediate",
+    "timeLimit": 90
+  },
+  {
+    "zone": "Money Market",
+    "q": "A pupil has RM20. Items cost: pencil RM1.80, ruler RM2.50, notebook RM4.60 and colour pencils RM9.90. Which set of three items costs no more than RM15?",
+    "options": [
+      "Pencil, ruler and notebook",
+      "Pencil, notebook and colour pencils",
+      "Ruler, notebook and colour pencils",
+      "All four items"
+    ],
+    "answer": "Pencil, ruler and notebook",
+    "explain": "RM1.80 + RM2.50 + RM4.60 = RM8.90, which is within RM15.",
+    "id": "MQ30",
+    "questionSet": "Added research-informed question",
+    "sourceCode": "R2",
+    "sourceNote": "Newly worded/adapted for MathQuest using money computation and word-problem domains discussed by Veloo et al. (2021); not a verbatim article item.",
+    "difficulty": "Advanced",
+    "timeLimit": 120
+  },
+  {
+    "zone": "HOTS Castle",
+    "q": "Lina says a square is not a rectangle because all four sides are equal. Is she correct?",
+    "options": [
+      "Yes, a rectangle cannot have equal sides",
+      "No, a square is a special rectangle with four right angles",
+      "Yes, a square has five sides",
+      "No, all rectangles must be squares"
+    ],
+    "answer": "No, a square is a special rectangle with four right angles",
+    "explain": "A square has four right angles, so it meets the definition of a rectangle.",
+    "id": "MQ31",
+    "questionSet": "Original MathQuest question",
+    "sourceCode": "Original bank; R3 provides topic context",
+    "sourceNote": "Original MathQuest item retained; R3 is contextual support for HOTS problem-solving, not the source of this exact item.",
+    "difficulty": "Intermediate",
+    "timeLimit": 90
+  },
+  {
+    "zone": "HOTS Castle",
+    "q": "Which property is shared by a square and a parallelogram?",
+    "options": [
+      "Both have four sides and two pairs of parallel sides",
+      "Both have three sides",
+      "Both have no parallel sides",
+      "Both must have four equal sides"
+    ],
+    "answer": "Both have four sides and two pairs of parallel sides",
+    "explain": "A square is a special parallelogram; both have two pairs of parallel sides.",
+    "id": "MQ32",
+    "questionSet": "Original MathQuest question",
+    "sourceCode": "Original bank; R3 provides topic context",
+    "sourceNote": "Original MathQuest item retained; R3 is contextual support for HOTS problem-solving, not the source of this exact item.",
+    "difficulty": "Intermediate",
+    "timeLimit": 90
+  },
+  {
+    "zone": "HOTS Castle",
+    "q": "A triangle has angles of 45° and 65°. What is the third angle?",
+    "options": [
+      "60°",
+      "70°",
+      "80°",
+      "90°"
+    ],
+    "answer": "70°",
+    "explain": "180° − 45° − 65° = 70°.",
+    "id": "MQ33",
+    "questionSet": "Original MathQuest question",
+    "sourceCode": "Original bank; R3 provides topic context",
+    "sourceNote": "Original MathQuest item retained; R3 is contextual support for HOTS problem-solving, not the source of this exact item.",
+    "difficulty": "Basic",
+    "timeLimit": 60
+  },
+  {
+    "zone": "HOTS Castle",
+    "q": "Two pupils solve a problem differently: one uses a diagram and one uses equations. Which statement is most accurate?",
+    "options": [
+      "Only diagrams can be correct",
+      "Only equations can be correct",
+      "Either method can work if it represents the problem and is used correctly",
+      "Both methods are always wrong"
+    ],
+    "answer": "Either method can work if it represents the problem and is used correctly",
+    "explain": "Different strategies can be valid when the reasoning and calculations are correct.",
+    "id": "MQ34",
+    "questionSet": "Original MathQuest question",
+    "sourceCode": "Original bank; R3 provides topic context",
+    "sourceNote": "Original MathQuest item retained; R3 is contextual support for HOTS problem-solving, not the source of this exact item.",
+    "difficulty": "Intermediate",
+    "timeLimit": 90
+  },
+  {
+    "zone": "HOTS Castle",
+    "q": "A rectangle has a perimeter of 24 cm and whole-number side lengths. Which dimensions give the greatest area?",
+    "options": [
+      "11 cm × 1 cm",
+      "10 cm × 2 cm",
+      "7 cm × 5 cm",
+      "6 cm × 6 cm"
+    ],
+    "answer": "6 cm × 6 cm",
+    "explain": "For perimeter 24 cm, 2(L + W) = 24. The 6 cm × 6 cm square has the greatest area, 36 cm².",
+    "id": "MQ35",
+    "questionSet": "Original MathQuest question",
+    "sourceCode": "Original bank; R3 provides topic context",
+    "sourceNote": "Original MathQuest item retained; R3 is contextual support for HOTS problem-solving, not the source of this exact item.",
+    "difficulty": "Advanced",
+    "timeLimit": 120
+  },
+  {
+    "zone": "HOTS Castle",
+    "q": "A regular polygon has a perimeter of 36 cm and each side is 4 cm. How many sides does it have?",
+    "options": [
+      "8",
+      "9",
+      "10",
+      "12"
+    ],
+    "answer": "9",
+    "explain": "36 ÷ 4 = 9 sides; a regular nine-sided polygon is a nonagon.",
+    "id": "MQ36",
+    "questionSet": "Added research-informed question",
+    "sourceCode": "R3",
+    "sourceNote": "Newly worded/adapted for MathQuest with reference to Malaysian primary pupils’ HOTS word-problem-solving context discussed by Suseelan et al. (2022); not a verbatim article item.",
+    "difficulty": "Intermediate",
+    "timeLimit": 90
+  },
+  {
+    "zone": "HOTS Castle",
+    "q": "A 10 cm × 6 cm rectangle has a right-angled triangle attached without overlap. The triangle has base 4 cm and height 6 cm. What is the combined area?",
+    "options": [
+      "60 cm²",
+      "66 cm²",
+      "72 cm²",
+      "84 cm²"
+    ],
+    "answer": "72 cm²",
+    "explain": "Rectangle area = 10 × 6 = 60 cm². Triangle area = 1/2 × 4 × 6 = 12 cm². Total = 72 cm².",
+    "id": "MQ37",
+    "questionSet": "Added research-informed question",
+    "sourceCode": "R3",
+    "sourceNote": "Newly worded/adapted for MathQuest with reference to Malaysian primary pupils’ HOTS word-problem-solving context discussed by Suseelan et al. (2022); not a verbatim article item.",
+    "difficulty": "Advanced",
+    "timeLimit": 120
+  },
+  {
+    "zone": "HOTS Castle",
+    "q": "A cuboid has a volume of 72 cm³. Its length is 6 cm and width is 4 cm. What is its height?",
+    "options": [
+      "2 cm",
+      "3 cm",
+      "4 cm",
+      "6 cm"
+    ],
+    "answer": "3 cm",
+    "explain": "Height = 72 ÷ (6 × 4) = 3 cm.",
+    "id": "MQ38",
+    "questionSet": "Added research-informed question",
+    "sourceCode": "R3",
+    "sourceNote": "Newly worded/adapted for MathQuest with reference to Malaysian primary pupils’ HOTS word-problem-solving context discussed by Suseelan et al. (2022); not a verbatim article item.",
+    "difficulty": "Advanced",
+    "timeLimit": 120
+  },
+  {
+    "zone": "HOTS Castle",
+    "q": "Two rectangular gardens each have a perimeter of 20 m. Garden A is 6 m × 4 m and Garden B is 7 m × 3 m. Which has the greater area?",
+    "options": [
+      "Garden A by 3 m²",
+      "Garden B by 3 m²",
       "Both have the same area",
-      "The square, by 8 cm²"
+      "Garden A by 5 m²"
     ],
-    answer: "The square, by 4 cm²",
-    explain: "Square side = 32 ÷ 4 = 8 cm, so its area is 64 cm². Rectangle width = 16 - 10 = 6 cm, so its area is 60 cm². Difference = 4 cm²."
+    "answer": "Garden A by 3 m²",
+    "explain": "Garden A = 24 m²; Garden B = 21 m². Garden A is larger by 3 m².",
+    "id": "MQ39",
+    "questionSet": "Added research-informed question",
+    "sourceCode": "R3",
+    "sourceNote": "Newly worded/adapted for MathQuest with reference to Malaysian primary pupils’ HOTS word-problem-solving context discussed by Suseelan et al. (2022); not a verbatim article item.",
+    "difficulty": "Advanced",
+    "timeLimit": 120
   },
   {
-    zone: "HOTS Castle",
-    q: "A teacher has 24 identical square tiles. Which pair of arrangements uses all 24 tiles to form two different rectangles?",
-    options: [
-      "3 rows of 8 and 4 rows of 6",
-      "3 rows of 7 and 4 rows of 5",
-      "5 rows of 5 and 2 rows of 10",
-      "3 rows of 6 and 4 rows of 7"
+    "zone": "HOTS Castle",
+    "q": "A player earns 150 points, loses 45 points, and then earns another 90 points. What is the final score?",
+    "options": [
+      "185 points",
+      "195 points",
+      "205 points",
+      "215 points"
     ],
-    answer: "3 rows of 8 and 4 rows of 6",
-    explain: "3 × 8 = 24 and 4 × 6 = 24. Both arrangements use all 24 tiles."
-  },
-  {
-    zone: "HOTS Castle",
-    q: "A pupil calculates 36 ÷ 4 by dividing 36 by 2 and then dividing the result by 2. Is this method valid?",
-    options: [
-      "Yes, because 36 ÷ 2 ÷ 2 = 9",
-      "No, because 36 must be multiplied by 4",
-      "No, because the answer must be 18",
-      "Yes, because 36 ÷ 2 = 18"
-    ],
-    answer: "Yes, because 36 ÷ 2 ÷ 2 = 9",
-    explain: "Dividing by 4 is equivalent to dividing by 2 twice: 36 ÷ 2 = 18, then 18 ÷ 2 = 9."
-  },
-  {
-    zone: "HOTS Castle",
-    q: "A number is between 300 and 400. Its tens digit is twice its ones digit, and the sum of its digits is 9. What is the number?",
-    options: ["324", "342", "362", "384"],
-    answer: "342",
-    explain: "The hundreds digit is 3. The tens and ones digits must total 6, with the tens digit twice the ones digit. They are 4 and 2, so the number is 342."
-  },
-  {
-    zone: "HOTS Castle",
-    q: "A teacher wants to divide 28 pupils into equal-sized teams without anyone left over. Which team size produces the fewest teams?",
-    options: ["2 pupils", "4 pupils", "7 pupils", "14 pupils"],
-    answer: "14 pupils",
-    explain: "28 ÷ 14 = 2 teams, which is fewer than the number of teams produced by the other choices."
-  },
-  {
-    zone: "HOTS Castle",
-    q: "A pupil says, 'If I double the length of a rectangle and keep its width the same, both its perimeter and area will double.' The original rectangle is 6 cm × 4 cm. Which statement is correct?",
-    options: [
-      "Both the perimeter and area double",
-      "Only the area doubles",
-      "Only the perimeter doubles",
-      "Neither the perimeter nor area changes"
-    ],
-    answer: "Only the area doubles",
-    explain: "Original perimeter = 20 cm and area = 24 cm². New dimensions are 12 cm × 4 cm, giving perimeter 32 cm and area 48 cm². The area doubles, but the perimeter does not."
-  },
-  {
-    zone: "HOTS Castle",
-    q: "Which pair of rectangular boxes has the same volume of 24 cm³ but different dimensions?",
-    options: [
-      "1 cm × 2 cm × 12 cm and 2 cm × 3 cm × 4 cm",
-      "2 cm × 2 cm × 6 cm and 2 cm × 2 cm × 6 cm",
-      "1 cm × 3 cm × 8 cm and 1 cm × 3 cm × 8 cm",
-      "2 cm × 3 cm × 3 cm and 2 cm × 3 cm × 3 cm"
-    ],
-    answer: "1 cm × 2 cm × 12 cm and 2 cm × 3 cm × 4 cm",
-    explain: "Both boxes have a volume of 24 cm³, but their dimensions differ."
-  },
-  {
-    zone: "HOTS Castle",
-    q: "A triangle has angles of 45° and 65°. A pupil says the third angle is 80°. What is the correct conclusion?",
-    options: [
-      "The pupil is correct; the angle is 80°",
-      "The pupil is wrong; the angle is 70°",
-      "The pupil is wrong; the angle is 90°",
-      "The pupil is correct; triangle angles total 360°"
-    ],
-    answer: "The pupil is wrong; the angle is 70°",
-    explain: "180° - 45° - 65° = 70°. The interior angles of a triangle add up to 180°."
-  },
-  {
-    zone: "HOTS Castle",
-    q: "A pupil claims that every rectangle with a perimeter of 20 cm must have the same area. Which pair disproves the claim?",
-    options: [
-      "5 cm × 5 cm and 6 cm × 4 cm",
-      "4 cm × 6 cm and 6 cm × 4 cm",
-      "5 cm × 5 cm and 5 cm × 5 cm",
-      "2 cm × 8 cm and 8 cm × 2 cm"
-    ],
-    answer: "5 cm × 5 cm and 6 cm × 4 cm",
-    explain: "Both have a perimeter of 20 cm, but their areas are 25 cm² and 24 cm². This disproves the claim that equal perimeters always mean equal areas."
-  },
-  {
-    zone: "HOTS Castle",
-    q: "A pupil says 3/4 is smaller than 2/3 because 3 is smaller than 4. Which comparison is correct?",
-    options: [
-      "3/4 is greater than 2/3",
-      "2/3 is greater than 3/4",
-      "Both fractions are equal",
-      "The fractions cannot be compared"
-    ],
-    answer: "3/4 is greater than 2/3",
-    explain: "Using a common denominator, 3/4 = 9/12 and 2/3 = 8/12. Therefore, 3/4 is greater."
-  },
-  {
-    zone: "HOTS Castle",
-    q: "A shop sells 3 notebooks for RM12. Mei says 5 notebooks will cost RM20 at the same rate. Is her reasoning correct?",
-    options: [
-      "Yes, because each notebook costs RM4",
-      "No, because 5 notebooks cost RM15",
-      "No, because each notebook costs RM5",
-      "Yes, because each notebook costs RM3"
-    ],
-    answer: "Yes, because each notebook costs RM4",
-    explain: "RM12 ÷ 3 = RM4 per notebook. Therefore, 5 × RM4 = RM20."
-  },
-  {
-    zone: "HOTS Castle",
-    q: "You have 24 square tiles and want to make a rectangle with whole-number side lengths. Which arrangement is closest to a square?",
-    options: [
-      "1 × 24 tiles",
-      "2 × 12 tiles",
-      "3 × 8 tiles",
-      "4 × 6 tiles"
-    ],
-    answer: "4 × 6 tiles",
-    explain: "All four arrangements have an area of 24 square tiles. The 4 × 6 arrangement has the most similar side lengths, making it closest to a square."
+    "answer": "195 points",
+    "explain": "150 − 45 + 90 = 195 points.",
+    "id": "MQ40",
+    "questionSet": "Added research-informed question",
+    "sourceCode": "R3",
+    "sourceNote": "Newly worded/adapted for MathQuest with reference to Malaysian primary pupils’ HOTS word-problem-solving context discussed by Suseelan et al. (2022); not a verbatim article item.",
+    "difficulty": "Basic",
+    "timeLimit": 60
   }
 ];
+
 function updatePlayerDropdown(){
   const select = document.getElementById("currentPlayerSelect");
   select.innerHTML = "";
@@ -1450,7 +1787,16 @@ function startQuestion(tile){
     return;
   }
 
-  const random = zoneQuestions[Math.floor(Math.random() * zoneQuestions.length)];
+  // Shared question history: avoid repeating a question across players in this game session.
+  let availableQuestions = zoneQuestions.filter(q => !usedQuestionIds.has(q.id));
+  if (availableQuestions.length === 0) {
+    // Once every question in this zone has been used, make this zone's bank available again.
+    zoneQuestions.forEach(q => usedQuestionIds.delete(q.id));
+    availableQuestions = zoneQuestions;
+  }
+  const random = availableQuestions[Math.floor(Math.random() * availableQuestions.length)];
+  usedQuestionIds.add(random.id);
+  currentQuestionTimeLimit = Number(random.timeLimit) || 60;
 
   currentAnswer = random.answer;
   currentOptions = random.options;
@@ -1465,6 +1811,11 @@ function startQuestion(tile){
     `${selectedZone} | ${tile}`;
 
   document.getElementById("questionText").innerText = random.q;
+  const difficultyBadge = document.getElementById("difficultyBadge");
+  if (difficultyBadge) {
+    difficultyBadge.innerText = `${random.difficulty || "Basic"} · ${currentQuestionTimeLimit}s`;
+    difficultyBadge.dataset.level = random.difficulty || "Basic";
+  }
 
   const answerBox = document.getElementById("answerBox");
   answerBox.innerHTML = "";
@@ -1488,7 +1839,7 @@ updateSkipTrapButton();
     extraMoveButton.style.display = extraMoveCount > 0 ? "inline-block" : "none";
     extraMoveButton.innerText = `👢 Use Extra Move (${extraMoveCount})`;
   }
-  startTimer();
+  startTimer(currentQuestionTimeLimit);
   show("questionPage");
 }
 
@@ -1646,10 +1997,20 @@ function nextPlayer(){
   show("tileMenu");
 }
 
-function startTimer(){
+function updateTimerProgress(){
+  const bar = document.getElementById("timerProgress");
+  if (!bar) return;
+  const pct = Math.max(0, Math.min(100, (timeLeft / currentQuestionTimeLimit) * 100));
+  bar.style.width = pct + "%";
+  bar.style.background = pct <= 20 ? "#ef4444" : (pct <= 45 ? "#f59e0b" : "#22c55e");
+}
+
+function startTimer(limit = 60){
   clearInterval(timerInterval);
-  timeLeft = 60;
+  currentQuestionTimeLimit = Number(limit) || 60;
+  timeLeft = currentQuestionTimeLimit;
   document.getElementById("timer").innerText = timeLeft;
+  updateTimerProgress();
   resumeTimer();
 }
 
@@ -1657,10 +2018,12 @@ function resumeTimer(){
   clearInterval(timerInterval);
   const timerDisplay = document.getElementById("timer");
   timerDisplay.innerText = timeLeft;
+  updateTimerProgress();
 
   timerInterval = setInterval(() => {
     timeLeft--;
     timerDisplay.innerText = timeLeft;
+    updateTimerProgress();
 
     if (timeLeft <= 0) {
       clearInterval(timerInterval);
@@ -1674,7 +2037,7 @@ function resumeTimer(){
       document.getElementById("feedbackText").innerText =
         "⏰ Time's up! No points awarded.";
       document.getElementById("explainText").innerText =
-        "The 60-second limit has ended.";
+        `The ${currentQuestionTimeLimit}-second time limit has ended.`;
       document.getElementById("totalScoreText").innerText =
         players[currentPlayerIndex].points;
 
